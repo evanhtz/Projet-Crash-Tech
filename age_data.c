@@ -107,7 +107,7 @@ ChainonAge *lire_fichier_age(char *nom_fichier) {
     /* Variables pour stocker les 8 premieres colonnes d'une ligne */
     int annee;
     int id_accident;
-    char id_vehicule[TAILLE_TEXTE]; // voir avec la prof si id_vehicule est un entier ou non idem pour id_accident
+    int id_vehicule;
     int emplacement;
     int type_usager;
     int gravite;
@@ -123,7 +123,7 @@ ChainonAge *lire_fichier_age(char *nom_fichier) {
         } else {
             premiere_ligne = 0;
 
-            int nb_lus = sscanf(ligne, "%d;%d;%63[^;];%d;%d;%d;%d;%d",
+            int nb_lus = sscanf(ligne, "%d;%d;%d;%d;%d;%d;%d;%d",
                                 &annee, &id_accident, id_vehicule, &emplacement,
                                 &type_usager, &gravite, &genre, &annee_naissance);
 
