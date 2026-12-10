@@ -1,6 +1,5 @@
 #include "main.h"
 
-#define TAILLE_TEXTE 64
 #define AGE_MAX 120
 
 /* Un chainon de la liste chainee represente UN age precis.
