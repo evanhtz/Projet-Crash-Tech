@@ -13,7 +13,7 @@ crash_data.o: crash_data.c main.h
 	gcc -c crash_data.c -o crash_data.o
 
 exec: main.o year_data.o age_data.o 
-	gcc main.o year_data.o age_data.o -o exec
+	gcc main.o year_data.o age_data.o crash_data.o -o exec
 
 clean :
 	rm -f*.o
