@@ -1,14 +1,10 @@
 #include "main.h"
-
 #define AGE_MAX 120
 
-/* Un chainon de la liste chainee represente UN age precis.
-   Le petit tableau nb[genre][type] compte le nombre de personnes :
-   - genre : 0 = inconnu, 1 = homme, 2 = femme
-   - type  : 0 = inconnu, 1 = conducteur, 2 = passager, 3 = pieton */
+
 typedef struct chainon_age {
     int age;
-    int nb[3][4];
+    int nb[3][4]; // compte le nombre de personnes
     struct chainon_age *suivant;
 } ChainonAge;
 
@@ -62,36 +58,36 @@ ChainonAge *ajouter_age(ChainonAge *tete, int age_personne, int genre, int type)
     }
 
     /* Cas 2 : on avance tant que le chainon suivant a un age <= a l'age cherché */
-    ChainonAge *courant = tete;
-    while (courant->suivant != NULL && courant->suivant->age <= age_personne) {
-        courant = courant->suivant;
+    ChainonAge *temp = tete;
+    while (temp->suivant != NULL && temp->suivant->age <= age_personne) {
+        temp = temp->suivant;
     }
 
     /* Si on est deja sur le bon age, on augmente juste son compteur */
-    if (courant->age == age_personne) {
-        courant->nb[genre][type]++;
+    if (temp->age == age_personne) {
+        temp->nb[genre][type]++;
         return tete;
     }
 
-    /* Sinon, on insere le nouveau chainon juste apres courant */
+    /* Sinon, on insere le nouveau chainon juste apres temp */
     ChainonAge *nouveau = creer_chainon_age(age_personne);
     nouveau->nb[genre][type]++;
-    nouveau->suivant = courant->suivant;
-    courant->suivant = nouveau;
+    nouveau->suivant = temp->suivant;
+    temp->suivant = nouveau;
     return tete;
 }
 
 /* Libere toute la memoire de la liste chainee avant de quitter */
 void liberer_liste_age(ChainonAge *tete) {
-    ChainonAge *courant = tete;
-    while (courant != NULL) {
-        ChainonAge *a_supprimer = courant;
-        courant = courant->suivant;
+    ChainonAge *temp = tete;
+    while (temp != NULL) {
+        ChainonAge *a_supprimer = temp;
+        temp = temp->suivant;
         free(a_supprimer);
     }
 }
 
-/* 1. Lit le fichier CSV (trie OU melange) et remplit la liste chainee des ages */
+/* Lit le fichier CSV (trie OU melange) et remplit la liste chainee des ages */
 ChainonAge *lire_fichier_age(char *nom_fichier) {
     FILE *fichier = fopen(nom_fichier, "r");
     if (fichier == NULL) {
@@ -123,7 +119,7 @@ ChainonAge *lire_fichier_age(char *nom_fichier) {
             premiere_ligne = 0;
 
             int nb_lus = sscanf(ligne, "%d;%d;%d;%d;%d;%d;%d;%d",
-                                &annee, &id_accident, id_vehicule, &emplacement,
+                                &annee, &id_accident, &id_vehicule, &emplacement,
                                 &type_usager, &gravite, &genre, &annee_naissance);
 
             /* On traite la ligne si les 8 valeurs sont valides et l'annee de naissance valide */
@@ -139,7 +135,7 @@ ChainonAge *lire_fichier_age(char *nom_fichier) {
                         type_usager = 0;
                     }
 
-                    tete = ajouter_age(tete, age_personne, genre, type_usager); // Ajoute la personne a la liste triee et met a jour la tete si besoin
+                    tete = ajouter_age(tete, age_personne, genre, type_usager); // Ajoute la personne a la liste triee
                 }
             }
         }
@@ -150,9 +146,7 @@ ChainonAge *lire_fichier_age(char *nom_fichier) {
     return tete;
 }
 
-/* Compte le nombre de personnes d'un chainon qui correspondent aux 2 filtres :
-   - filtre_genre : 0 = tous, 1 = hommes, 2 = femmes
-   - filtre_type  : 0 = tous, 1 = conducteurs, 2 = passagers, 3 = pietons */
+/* Compte le nombre de personnes d'un chainon qui correspondent aux 2 filtres */
 int compter_personnes(ChainonAge *c, int filtre_genre, int filtre_type) {
     int somme = 0;
     int g, t;
@@ -182,15 +176,15 @@ int compter_personnes(ChainonAge *c, int filtre_genre, int filtre_type) {
     return somme;
 }
 
-/* 2. Calcule le total puis affiche la pyramide des ages avec des etoiles '*' */
+/* Calcule le total puis affiche la pyramide des ages avec des etoiles '*' */
 void afficher_pyramide_age(ChainonAge *tete, int filtre_genre, int filtre_type) {
-    ChainonAge *courant = tete;
+    ChainonAge *temp = tete;
     int total = 0;
 
     /* Etape 1 : on calcule le nombre total de personnes concernees */
-    while (courant != NULL) {
-        total = total + compter_personnes(courant, filtre_genre, filtre_type);
-        courant = courant->suivant;
+    while (temp != NULL) {
+        total = total + compter_personnes(temp, filtre_genre, filtre_type);
+        temp = temp->suivant;
     }
 
     printf("\n================ PYRAMIDE DES AGES ================\n");
@@ -203,9 +197,9 @@ void afficher_pyramide_age(ChainonAge *tete, int filtre_genre, int filtre_type) 
     }
 
     /* Etape 2 : on affiche chaque age avec son effectif, son % et ses etoiles */
-    courant = tete;
-    while (courant != NULL) {
-        int val = compter_personnes(courant, filtre_genre, filtre_type);
+    temp = tete;
+    while (temp != NULL) {
+        int val = compter_personnes(temp, filtre_genre, filtre_type);
 
         if (val > 0) {
             float pourcentage = (val * 100.0) / total;
@@ -220,8 +214,7 @@ void afficher_pyramide_age(ChainonAge *tete, int filtre_genre, int filtre_type) 
                 nb_etoiles = 1; /* Au moins 1 etoile si l'effectif n'est pas nul */
             }
 
-            printf("Age %d (%d | %.2f%%) : ", courant->age, val, pourcentage); /* le %.2f sert à afficher 2 chiffres après la virgule
-            pratique pour des pourcentages et le %% après le %2f est donc une convention de printf : « ce % n'annonce pas une variable, ca affiche simplement le caractère % à l'écran ».*/
+            printf("Age %3d (%6d | %5.2f%%) : ", temp->age, val, pourcentage);
             int i;
             for (i = 0; i < nb_etoiles; i++) {
                 printf("*");
@@ -229,12 +222,12 @@ void afficher_pyramide_age(ChainonAge *tete, int filtre_genre, int filtre_type) 
             printf("\n");
         }
 
-        courant = courant->suivant;
+        temp = temp->suivant;
     }
     printf("===================================================\n");
 }
 
-/* 3. Menu interactif permettant de choisir les filtres ou de quitter avec 0 */
+/* Menu interactif permettant de choisir les filtres ou de quitter avec 0 */
 void menu_age(ChainonAge *tete) {
     int choix = -1; // valeur neutre de sécurité
 
@@ -267,7 +260,7 @@ void menu_age(ChainonAge *tete) {
     } while (choix != 0);
 }
 
-/* 4. Point d'entree du mode AGE_DATA (appele depuis le main.c) */
+/* Point d'entree du mode AGE_DATA */
 int mode_age_data(char *nom_fichier) {
     ChainonAge *tete = lire_fichier_age(nom_fichier);
     if (tete == NULL) {
@@ -278,3 +271,4 @@ int mode_age_data(char *nom_fichier) {
     liberer_liste_age(tete);
     return 0;
 }
+
