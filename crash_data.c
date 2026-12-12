@@ -1,32 +1,32 @@
 #include "main.h"
 #define TAILLE_TEXTE 64
 
-/* 1. Liste chainee des victimes d'un vehicule (1 chainon = 1 personne) */
+/* Liste chainee des victimes d'un vehicule (1 chainon = 1 personne) */
 typedef struct chainon_victime {
-    int type_usager;                  /* 1=conducteur, 2=passager, 3=pieton */
-    int genre;                        /* 1=masculin, 2=feminin */
-    int age;                          /* age en annees, ou -1 si annee de naissance inconnue */
-    int gravite;                      /* 1=indemne, 2=tue, 3=blesse grave, 4=blesse leger */
-    struct chainon_victime *suivant;  /* pointeur vers la victime suivante (ou NULL si fin) */
+    int type_usager;
+    int genre;
+    int age;
+    int gravite;
+    struct chainon_victime *suivant;
 } ChainonVictime;
 
-/* 2. Liste chainee des vehicules d'un accident (1 maillon = 1 vehicule) */
+/* Liste chainee des vehicules d'un accident (1 chainon = 1 vehicule) */
 typedef struct chainon_vehicule {
-    char id_vehicule[TAILLE_TEXTE];   /* identifiant du vehicule dans le CSV */
-    int trajet;                       /* motif / purpose du trajet */
+    char id_vehicule[TAILLE_TEXTE];
+    int trajet;
     ChainonVictime *victimes;         /* tete de la liste des victimes de ce vehicule */
-    struct chainon_vehicule *suivant; /* pointeur vers le vehicule suivant (ou NULL si fin) */
+    struct chainon_vehicule *suivant;
 } ChainonVehicule;
 
-/* 3. Noeud de l'AVL = 1 accident unique */
+/* Noeud de l'AVL = 1 accident unique */
 typedef struct noeud_avl {
-    long long cle;                    /* cle numerique unique : annee * 1000000000 + id_num */
-    int annee;                        /* annee de l'accident */
-    char id_accident[TAILLE_TEXTE];   /* collision_id (garde les zeros devant, ex: "00000001") */
-    int equilibre;                    /* facteur d'equilibre : hauteur(fd) - hauteur(fg) */
-    ChainonVehicule *vehicules;       /* tete de la liste chainee des vehicules de cet accident */
-    struct noeud_avl *fg;             /* sous-arbre gauche (cles plus petites) */
-    struct noeud_avl *fd;             /* sous-arbre droit (cles plus grandes) */
+    long long cle;                    // cle numerique unique
+    int annee;                        // annee de l'accident
+    char id_accident[TAILLE_TEXTE];   // collision_id (garde les zeros devant, ex: "00000001")
+    int equilibre;
+    ChainonVehicule *vehicules;       // tete de la liste chainee des vehicules de cet accident
+    struct noeud_avl *fg;
+    struct noeud_avl *fd;
 } NoeudAVL;
 
 /* Construit une cle numerique unique (ex: 2005 et "00000001" -> 2005000000001) */
@@ -37,17 +37,16 @@ long long construire_cle(int annee, char *id_accident) { /* la cle est grande : 
     return annee_ll * decalage + id_num;
 }
 
-/* =========================================================================
-   PARTIE 1 : LISTES CHAINEES (VICTIMES ET VEHICULES)
-   ========================================================================= */
+
+   // PARTIE 1 : LISTES CHAINEES (VICTIMES ET VEHICULES)
+
 
 /* Ajoute une victime au debut de la liste des victimes d'un vehicule */
 ChainonVictime *ajouter_victime(ChainonVictime *tete, int type, int genre, int age, int gravite) {
-    /* Allocation dynamique d'un nouveau maillon victime */
     ChainonVictime *nouveau = malloc(sizeof(ChainonVictime));
     if (nouveau == NULL) {
         printf("Erreur : impossible d'allouer la memoire.\n");
-        exit(1); /* arret immediat du programme si plus de memoire */
+        exit(1);
     }
 
     /* Remplissage des informations de la victime */
@@ -56,16 +55,16 @@ ChainonVictime *ajouter_victime(ChainonVictime *tete, int type, int genre, int a
     nouveau->age = age;
     nouveau->gravite = gravite;
 
-    /* Insertion en tete de liste : le nouveau maillon pointe vers l'ancienne tete */
+
     nouveau->suivant = tete;
-    return nouveau; /* retourne la nouvelle tete de liste */
+    return nouveau;
 }
 
 /* Cherche un vehicule dans l'accident, ou le cree au debut s'il n'existe pas encore */
 ChainonVehicule *trouver_ou_creer_vehicule(NoeudAVL *accident, char *id_vehicule, int trajet) {
-    /* Parcours de la liste des vehicules de cet accident */
     ChainonVehicule *temp = accident->vehicules;
 
+    /* Parcours de la liste des vehicules de cet accident */
     while (temp != NULL) {
         /* strcmp renvoie 0 si les deux chaines sont identiques */
         if (strcmp(temp->id_vehicule, id_vehicule) == 0) {
@@ -81,8 +80,8 @@ ChainonVehicule *trouver_ou_creer_vehicule(NoeudAVL *accident, char *id_vehicule
         exit(1);
     }
 
-    /* Copie la chaine id_vehicule dans le champ id_vehicule du nouveau vehicule */
-    strcpy(nouveau->id_vehicule, id_vehicule);
+
+    strcpy(nouveau->id_vehicule, id_vehicule); // Copie l'identifiant recu dans le nouveau chainon
     nouveau->trajet = trajet;
     nouveau->victimes = NULL;             /* aucune victime rattachee pour l'instant */
     nouveau->suivant = accident->vehicules; /* insertion en tete de liste */
@@ -96,23 +95,23 @@ void liberer_vehicules(ChainonVehicule *tete_veh) {
         /* D'abord vider la liste des victimes de ce vehicule */
         ChainonVictime *vic = tete_veh->victimes;
         while (vic != NULL) {
-            ChainonVictime *supp_vic = vic; /* sauvegarde le maillon avant d'avancer */
+            ChainonVictime *supp_vic = vic; /* sauvegarde le chainon avant d'avancer */
             vic = vic->suivant;
             free(supp_vic);
         }
 
-        /* Puis liberer le maillon du vehicule lui-meme */
+        /* Puis liberer le chainon du vehicule lui-meme */
         ChainonVehicule *supp_veh = tete_veh;
         tete_veh = tete_veh->suivant;
         free(supp_veh);
     }
 }
 
-/* =========================================================================
-   PARTIE 2 : AVL DES ACCIDENTS (EQUILIBRAGE PAR FACTEUR D'EQUILIBRE)
-   ========================================================================= */
 
-/* Renvoie le plus grand de deux entiers */
+   // PARTIE 2 : AVL DES ACCIDENTS (EQUILIBRAGE PAR FACTEUR D'EQUILIBRE)
+
+
+
 int max_val(int a, int b) {
     if (a > b) {
         return a;
@@ -121,7 +120,7 @@ int max_val(int a, int b) {
     }
 }
 
-/* Renvoie le plus petit de deux entiers */
+
 int min_val(int a, int b) {
     if (a < b) {
         return a;
@@ -130,7 +129,6 @@ int min_val(int a, int b) {
     }
 }
 
-/* Renvoie le plus petit de trois entiers (utilise dans rotationGauche) */
 int min3_val(int a, int b, int c) {
     int m = a;
     if (b < m) m = b;
@@ -138,7 +136,7 @@ int min3_val(int a, int b, int c) {
     return m;
 }
 
-/* Renvoie le plus grand de trois entiers (utilise dans rotationDroite) */
+
 int max3_val(int a, int b, int c) {
     int m = a;
     if (b > m) m = b;
@@ -146,7 +144,6 @@ int max3_val(int a, int b, int c) {
     return m;
 }
 
-/* Rotation simple gauche autour du fils droit (pivot) quand le sous-arbre droit est trop haut */
 NoeudAVL *rotationGauche(NoeudAVL *a) {
     NoeudAVL *pivot;
     int eq_a, eq_p;
@@ -160,7 +157,7 @@ NoeudAVL *rotationGauche(NoeudAVL *a) {
     eq_a = a->equilibre;
     eq_p = pivot->equilibre;
 
-    /* Recalcul des nouveaux facteurs d'equilibre selon les formules du cours */
+    /* Recalcul des nouveaux facteurs d'equilibre  */
     a->equilibre = eq_a - max_val(eq_p, 0) - 1;
     pivot->equilibre = min3_val(eq_a - 2, eq_a + eq_p - 2, eq_p - 1);
 
@@ -168,7 +165,7 @@ NoeudAVL *rotationGauche(NoeudAVL *a) {
     return a;
 }
 
-/* Rotation simple droite autour du fils gauche (pivot) quand le sous-arbre gauche est trop haut */
+
 NoeudAVL *rotationDroite(NoeudAVL *a) {
     NoeudAVL *pivot;
     int eq_a, eq_p;
@@ -182,7 +179,7 @@ NoeudAVL *rotationDroite(NoeudAVL *a) {
     eq_a = a->equilibre;
     eq_p = pivot->equilibre;
 
-    /* Recalcul des nouveaux facteurs d'equilibre selon les formules du cours */
+    /* Recalcul des nouveaux facteurs d'equilibre */
     a->equilibre = eq_a - min_val(eq_p, 0) + 1;
     pivot->equilibre = max3_val(eq_a + 2, eq_a + eq_p + 2, eq_p + 1);
 
@@ -190,13 +187,13 @@ NoeudAVL *rotationDroite(NoeudAVL *a) {
     return a;
 }
 
-/* Double rotation gauche : rotation droite sur le fils droit, puis rotation gauche sur a */
+
 NoeudAVL *doubleRotationGauche(NoeudAVL *a) {
     a->fd = rotationDroite(a->fd);
     return rotationGauche(a);
 }
 
-/* Double rotation droite : rotation gauche sur le fils gauche, puis rotation droite sur a */
+
 NoeudAVL *doubleRotationDroite(NoeudAVL *a) {
     a->fg = rotationGauche(a->fg);
     return rotationDroite(a);
@@ -314,9 +311,9 @@ void liberer_avl(NoeudAVL *racine) {
     free(racine);
 }
 
-/* =========================================================================
-   PARTIE 3 : LECTURE DU CSV, AFFICHAGE LISIBLE ET MENU
-   ========================================================================= */
+
+   // PARTIE 3 : LECTURE DU CSV, AFFICHAGE LISIBLE ET MENU
+
 
 /* Lit le fichier CSV (trie OU melange) et construit l'AVL des accidents */
 NoeudAVL *lire_fichier_crash(char *nom_fichier) {
@@ -329,7 +326,7 @@ NoeudAVL *lire_fichier_crash(char *nom_fichier) {
     NoeudAVL *racine = NULL;
     char ligne[TAILLE_LIGNE];
     int premiere_ligne = 1; /* permet d'ignorer l'en-tete du CSV si present */
-    int h = 0;              /* temoin de variation de hauteur passe a inserer_avl */
+    int h = 0;              /* Indique si la hauteur change lors de l'insertion dans l'AVL */
 
     /* Variables temporaires pour recuperer les colonnes de chaque ligne du CSV */
     int annee;
@@ -351,17 +348,17 @@ NoeudAVL *lire_fichier_crash(char *nom_fichier) {
         } else {
             premiere_ligne = 0;
 
-            /* Lecture des champs separes par ';' (trajet est optionnel : 8 ou 9 champs) */
+            /* Lecture des 9 colonnes (trajet mis a 0 par defaut si non renseigné) */
             int nb_lus = sscanf(ligne, "%d;%63[^;];%63[^;];%d;%d;%d;%d;%d;%d",
                                 &annee, id_accident, id_vehicule, &emplacement,
                                 &type_usager, &gravite, &genre, &annee_naissance, &trajet);
 
             if (nb_lus >= 8) { // On n'exploite la ligne que si au moins 8 champs ont ete lus correctement
                 if (nb_lus == 8) {
-                    trajet = 0; /* valeur par defaut si le trajet n'est pas renseigne */
+                    trajet = 0;
                 }
 
-                /* Calcul propre de l'age (-1 si annee de naissance inconnue ou invalide) */
+                /* Calcul de l'age (-1 si annee de naissance inconnue ou invalide) */
                 int age = -1;
                 if (annee_naissance > 0 && annee_naissance <= annee) {
                     age = annee - annee_naissance;
@@ -459,7 +456,7 @@ void afficher_accident(NoeudAVL *temp) {
 
 /* Menu interactif : demande l'annee (ou 0 pour quitter) puis l'ID de l'accident */
 void menu_crash(NoeudAVL *racine) {
-	int annee = -1; // vakeur neutre de sécurité comme pour les autres modes
+    int annee = -1; // vakeur neutre de sécurité comme pour les autres modes
     int lecture_ok;
     char id_recherche[TAILLE_TEXTE];
 
@@ -474,7 +471,7 @@ void menu_crash(NoeudAVL *racine) {
         }
 
         if (lecture_ok == EOF) {
-            annee = 0; /* fin d'entree standard -> quitte proprement */
+            annee = 0; /* plus rien à lire, on quitte */
         } else if (lecture_ok != 1) {
             printf("Saisie invalide, entrez un nombre entier.\n");
             annee = -1;
@@ -496,13 +493,15 @@ void menu_crash(NoeudAVL *racine) {
     } while (annee != 0);
 }
 
-/* Point d'entree du mode CRASH_DATA (appele depuis le main.c) */
+/* Point d'entree du mode CRASH_DATA */
 int mode_crash_data(char *nom_fichier) {
     NoeudAVL *racine = lire_fichier_crash(nom_fichier);
     if (racine == NULL) {
         return 1; /* echec d'ouverture ou fichier vide */
     }
+
     menu_crash(racine);
     liberer_avl(racine); /* libere toute la memoire allouee avant de quitter le mode */
     return 0;
 }
+
