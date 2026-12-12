@@ -6,17 +6,16 @@
 #define NB_LISTES 2000
 
 
-/* Stocke toutes les statistiques pour UNE seule annee */
 typedef struct {
-    int annee;          /* Annee exacte (de 2005 a 2024) */
-    int nb_accidents;   /* Nombre d'accidents uniques */
-    int indemnes;       /* gravite == 1 */
-    int tues;           /* gravite == 2 */
-    int blesses_graves; /* gravite == 3 */
-    int blesses_legers; /* gravite == 4 */
+    int annee;
+    int nb_accidents;
+    int indemnes;       // gravite == 1
+    int tues;           // gravite == 2
+    int blesses_graves; // gravite == 3
+    int blesses_legers; // gravite == 4
 } StatsAnnee;
 
-/* Chainon de liste chainee (vu en cours) : stocke un numero d'accident deja vu */
+
 typedef struct chainon {
     int elmt;
     struct chainon *suivant;
@@ -24,19 +23,19 @@ typedef struct chainon {
 
 /* Verifie si un numero d'accident est deja present dans la liste (1 = oui, 0 = non) */
 int est_deja_vu(Chainon *tete, int id_accident) {
-    Chainon *courant = tete;
+    Chainon *temp = tete;
 
-    while (courant != NULL) {
-        if (courant->elmt == id_accident) {
+    while (temp != NULL) {
+        if (temp->elmt == id_accident) {
             return 1;
         }
-        courant = courant->suivant;
+        temp = temp->suivant;
     }
 
     return 0;
 }
 
-/* Ajoute un numero d'accident en debut de liste (insertDebut du cours) */
+/* Ajoute un numero d'accident en debut de liste */
 Chainon *ajouter_debut(Chainon *tete, int id_accident) {
     Chainon *nouveau = malloc(sizeof(Chainon));
 
@@ -52,15 +51,15 @@ Chainon *ajouter_debut(Chainon *tete, int id_accident) {
 
 /* Libere toute la memoire d'une liste chainee (evite les fuites memoire) */
 void liberer_liste(Chainon *tete) {
-    Chainon *courant = tete;
-    while (courant != NULL) {
-        Chainon *a_supprimer = courant;
-        courant = courant->suivant;
+    Chainon *temp = tete;
+    while (temp != NULL) {
+        Chainon *a_supprimer = temp;
+        temp = temp->suivant;
         free(a_supprimer);
     }
 }
 
-/* 1. Initialise les 20 cases du tableau (2005 a 2024) avec tous les compteurs a zero */
+/* Initialise les 20 cases du tableau (2005 a 2024) avec tous les compteurs a zero */
 void initialiser_tableau_annees(StatsAnnee tab[NB_ANNEES]) {
     int i;
     for (i = 0; i < NB_ANNEES; i++) {
@@ -73,7 +72,7 @@ void initialiser_tableau_annees(StatsAnnee tab[NB_ANNEES]) {
     }
 }
 
-/* 2. Affiche proprement le bilan complet d'une annee */
+/* Affiche proprement le bilan complet d'une annee */
 void afficher_stats_annee(StatsAnnee stats) {
     printf("\n========================================\n");
     printf("Statistiques pour l'annee %d\n", stats.annee);
@@ -86,7 +85,7 @@ void afficher_stats_annee(StatsAnnee stats) {
     printf("========================================\n");
 }
 
-/* 3. Lit le fichier CSV (trié OU melangé) et remplit le tableau des 20 annees.
+/* Lit le fichier CSV (trié OU melangé) et remplit le tableau des 20 annees.
       Retourne 0 si tout s'est bien passe, 1 en cas d'erreur d'ouverture. */
 int lire_fichier_annees(char *nom_fichier, StatsAnnee tab[NB_ANNEES]) {
     FILE *fichier = fopen(nom_fichier, "r");
@@ -95,7 +94,7 @@ int lire_fichier_annees(char *nom_fichier, StatsAnnee tab[NB_ANNEES]) {
         exit(1);
     }
 
-    /* 20 annees x 2000 tiroirs (listes chainees vides) pour retenir les IDs deja vus */
+    /* 20 annees x 2000 listes chainees pour retenir les IDs deja vus */
     Chainon *ids_vus[NB_ANNEES][NB_LISTES];
     int i, j;
     for (i = 0; i < NB_ANNEES; i++) {
@@ -115,7 +114,7 @@ int lire_fichier_annees(char *nom_fichier, StatsAnnee tab[NB_ANNEES]) {
     int type_usager;
     int gravite;
 
-    printf("Lecture du fichier en cours...\n"); // sert si le fichier est lourd
+    printf("Lecture du fichier en cours...\n");
 
     while (fgets(ligne, TAILLE_LIGNE, fichier) != NULL) {
         /* Si la toute premiere ligne est l'en-tete "year;...", on l'ignore */
@@ -124,7 +123,7 @@ int lire_fichier_annees(char *nom_fichier, StatsAnnee tab[NB_ANNEES]) {
         } else {
             premiere_ligne = 0;
 
-            /* Extraction des 6 premieres colonnes separees par des ';' */
+            /* Lecture des 6 premieres colonnes separees par des ';' */
             int nb_lus = sscanf(ligne, "%d;%d;%d;%d;%d;%d",
                                 &annee, &id_accident, &id_vehicule,
                                 &emplacement, &type_usager, &gravite);
@@ -133,7 +132,7 @@ int lire_fichier_annees(char *nom_fichier, StatsAnnee tab[NB_ANNEES]) {
             if (nb_lus == 6 && annee >= ANNEE_DEBUT && annee <= ANNEE_FIN) {
                 int index = annee - ANNEE_DEBUT;
 
-                /* On choisit le bon tiroir (de 0 a 1999) grace au modulo pour regarder rapidement si un accident a deja été compté */
+                /* On choisit la bonne liste chainée (de 0 a 1999) grace au modulo pour regarder rapidement si un accident a deja été compté */
                 int num_liste = id_accident % NB_LISTES;
                 if (num_liste < 0) {
                     num_liste = -num_liste;
@@ -172,9 +171,9 @@ int lire_fichier_annees(char *nom_fichier, StatsAnnee tab[NB_ANNEES]) {
     return 0;
 }
 
-/* 4. Boucle interactive permettant de consulter les annees ou de quitter avec 0 */
+/* Boucle interactive permettant de consulter les annees ou de quitter avec 0 */
 void menu_annees(StatsAnnee tab[NB_ANNEES]) {
-    int choix = -1; // valeur neutre de sécurité, choix c l'année choisi ou 0
+    int choix = -1; // valeur neutre de sécurité, choix c'est l'année choisi ou 0
     int lecture_ok;
 
     do {
@@ -187,7 +186,7 @@ void menu_annees(StatsAnnee tab[NB_ANNEES]) {
 
         /* On vide le reste de la ligne du clavier dans tous les cas */
         int c;
-        while ((c = getchar()) != '\n' && c != EOF) {
+        while ((c = getchar()) != '\n' && c != EOF) { /* On vide le reste de la ligne du clavier */
         }
 
         if (lecture_ok == EOF) { // y a plus rien à lire, on est arrivé au bout donc on quitte le menu (choix =0)
@@ -206,7 +205,7 @@ void menu_annees(StatsAnnee tab[NB_ANNEES]) {
     } while (choix != 0);
 }
 
-/* 5. Point d'entree du mode YEAR_DATA (appele depuis le main.c) */
+/* Point d'entree du mode YEAR_DATA */
 int mode_year_data(char *nom_fichier) {
     StatsAnnee tableau[NB_ANNEES];
 
@@ -219,3 +218,4 @@ int mode_year_data(char *nom_fichier) {
     menu_annees(tableau);
     return 0;
 }
+
